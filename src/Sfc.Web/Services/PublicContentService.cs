@@ -208,6 +208,11 @@ public class PublicContentService(SfcDbContext db)
                     continue;
 
                 var athlete = corner == Corner.Red ? fight.RedCornerAthlete : fight.BlueCornerAthlete;
+                // Body weight is sensitive personal data. Without public-profile consent the
+                // athlete gets no public weigh-in row at all — redacting only the name would
+                // still ship the weight, and many amateurs are minors (ADR-004, RGPD).
+                if (athlete is null || !athlete.PublicProfileConsent)
+                    continue;
                 var card = PublicCardAthlete.From(athlete);
                 rows.Add(new PublicWeighInRow(fight.Order, card.Name, card.Slug,
                     corner.ToString().ToLowerInvariant(), fight.WeightClass, fight.CatchweightKg,

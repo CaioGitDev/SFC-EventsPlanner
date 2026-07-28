@@ -101,6 +101,51 @@ public class PublicResultsApiTests(SfcWebApplicationFactory factory)
     }
 
     [Fact]
+    public async Task WeighIns_OmitAthleteWithoutConsent()
+    {
+        using var scope = factory.Services.CreateScope();
+        var s = await SeedPastEventAsync(scope.ServiceProvider, "Pesagem Sem Consentimento");
+        // Blue has no PublicProfileConsent. Even an APPROVED weigh-in must never reach the
+        // portal: it would pair a full name with body weight — sensitive data of someone
+        // who did not consent, and many amateurs are minors (ADR-004, RGPD).
+        await s.Events.SaveWeighInAsync(s.EventId, s.FightId, s.Blue.Id,
+            new WeighInInput(80.5m, null, true, null));
+
+        using var client = factory.CreateClient();
+        var raw = await client.GetStringAsync($"/api/public/events/{s.EventSlug}/weigh-ins");
+        var rows = JsonSerializer.Deserialize<JsonElement>(raw, Json);
+
+        Assert.Empty(rows.EnumerateArray());
+        Assert.DoesNotContain("80.5", raw);
+        Assert.DoesNotContain(s.Blue.LastName, raw);
+    }
+
+    [Fact]
+    public async Task WeighIns_MixedConsent_ShowsOnlyConsentingCorner()
+    {
+        using var scope = factory.Services.CreateScope();
+        var s = await SeedPastEventAsync(scope.ServiceProvider, "Pesagem Consentimento Misto");
+        // Same fight, both weighed and approved: Red consents, Blue does not. The public
+        // table must show one corner only — Red's row survives, Blue's is omitted entirely.
+        await s.Events.SaveWeighInAsync(s.EventId, s.FightId, s.Red.Id,
+            new WeighInInput(71.4m, null, true, null));
+        await s.Events.SaveWeighInAsync(s.EventId, s.FightId, s.Blue.Id,
+            new WeighInInput(80.5m, null, true, null));
+
+        using var client = factory.CreateClient();
+        var raw = await client.GetStringAsync($"/api/public/events/{s.EventSlug}/weigh-ins");
+        var rows = JsonSerializer.Deserialize<JsonElement>(raw, Json);
+
+        var row = Assert.Single(rows.EnumerateArray());
+        Assert.Equal($"{s.Red.FirstName} {s.Red.LastName}", row.GetProperty("athleteName").GetString());
+        Assert.Equal(71.4m, row.GetProperty("officialWeightKg").GetDecimal());
+        Assert.Equal("red", row.GetProperty("corner").GetString());
+        // Nothing about the non-consenting Blue corner may appear (ADR-004).
+        Assert.DoesNotContain("80.5", raw);
+        Assert.DoesNotContain(s.Blue.LastName, raw);
+    }
+
+    [Fact]
     public async Task ResultsAndWeighIns_DraftEvent_Are404()
     {
         using var scope = factory.Services.CreateScope();
