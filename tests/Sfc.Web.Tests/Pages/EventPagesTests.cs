@@ -68,33 +68,33 @@ public class EventPagesTests(SfcWebApplicationFactory factory)
     }
 
     [Fact]
-    public async Task Edit_ShowsFightCardWithBillingAndAthletes()
+    public async Task Edit_LinksToCardPageAndOmitsFightTable()
     {
         using var scope = factory.Services.CreateScope();
         var events = scope.ServiceProvider.GetRequiredService<EventService>();
         var athletes = scope.ServiceProvider.GetRequiredService<AthleteService>();
-        var red = await athletes.CreateAsync(new AthleteInput("Edit", "Vermelho", null,
+        var red = await athletes.CreateAsync(new AthleteInput("Sem", "Card", null,
             new DateOnly(2000, 1, 1), "Portugal", Sfc.Domain.Athletes.Discipline.MuayThai,
             Sfc.Domain.Athletes.AthleteStatus.Professional, null, null, null, null, null,
             false, null, null), (0, 0, 0, 0), null);
-        var blue = await athletes.CreateAsync(new AthleteInput("Edit", "Azul", null,
+        var blue = await athletes.CreateAsync(new AthleteInput("Sem", "Tabela", null,
             new DateOnly(2000, 1, 1), "Portugal", Sfc.Domain.Athletes.Discipline.MuayThai,
             Sfc.Domain.Athletes.AthleteStatus.Professional, null, null, null, null, null,
             false, null, null), (0, 0, 0, 0), null);
-        var evt = await events.CreateAsync(new EventInput("Evento Com Card", null,
-            new DateTime(2026, 12, 15, 20, 0, 0), null, null, null, null, null), null, null);
+        var evt = await events.CreateAsync(new EventInput("Evento Tabela Ausente No Edit", null,
+            new DateTime(2026, 12, 21, 20, 0, 0), null, null, null, null, null), null, null);
         await events.AddFightAsync(evt.Id,
             new FightInput(red.Id, blue.Id, Sfc.Domain.Athletes.Discipline.MuayThai,
                 3, 3, "-72kg", null, false, false));
 
         using var client = factory.CreateClient();
         await AuthTestHelper.LoginAsAdminAsync(client);
-        var response = await client.GetAsync($"/Admin/Events/Edit/{evt.Id}");
-        var html = System.Net.WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        var html = System.Net.WebUtility.HtmlDecode(
+            await client.GetStringAsync($"/Admin/Events/Edit/{evt.Id}"));
 
-        response.EnsureSuccessStatusCode();
-        Assert.Contains("Edit Vermelho", html);
-        Assert.Contains("Combate principal", html);
+        Assert.Contains($"/Admin/Events/Card/{evt.Id}", html);
+        // The fight table moved out: the event form is preparation work only (E1).
+        Assert.DoesNotContain("Sem Card", html);
     }
 
     [Fact]
