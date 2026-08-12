@@ -147,4 +147,20 @@ public class EventPagesTests(SfcWebApplicationFactory factory)
         Assert.DoesNotContain(">O nome é obrigatório.<", html);
         Assert.Contains("value=\"Evento Transição Inválida\"", html);
     }
+
+    [Fact]
+    public async Task Index_LinksDirectlyToCardPage()
+    {
+        using var scope = factory.Services.CreateScope();
+        var events = scope.ServiceProvider.GetRequiredService<EventService>();
+        var evt = await events.CreateAsync(new EventInput("Evento Atalho Card", null,
+            new DateTime(2026, 12, 22, 20, 0, 0), null, "Porto", null, null, null), null, null);
+
+        using var client = factory.CreateClient();
+        await AuthTestHelper.LoginAsAdminAsync(client);
+        var html = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/Admin/Events"));
+
+        // One tap from the list to the card on fight night (E1).
+        Assert.Contains($"/Admin/Events/Card/{evt.Id}", html);
+    }
 }
