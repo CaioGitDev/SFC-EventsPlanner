@@ -18,6 +18,10 @@
         _ => "text-bg-warning",
     })">@evt.Status.ToDisplay()</span>
 </div>
+@* The card is fight-night work; keep it reachable without scrolling the form (E1). *@
+<div class="mb-3">
+    <a asp-page="Card" asp-route-eventId="@evt.Id" class="btn btn-outline-primary">Fight card</a>
+</div>
 <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
 <div class="mb-4">
@@ -117,7 +121,3 @@
     <button type="submit" class="btn btn-primary">Guardar</button>
     <a asp-page="Index" class="btn btn-link">Voltar</a>
 </form>
-
-<div class="mb-4">
-    <a asp-page="Card" asp-route-eventId="@evt.Id" class="btn btn-outline-primary">Fight card</a>
-</div>
