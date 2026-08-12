@@ -95,6 +95,8 @@ public class EventPagesTests(SfcWebApplicationFactory factory)
         Assert.Contains($"/Admin/Events/Card/{evt.Id}", html);
         // The fight table moved out: the event form is preparation work only (E1).
         Assert.DoesNotContain("Sem Card", html);
+        Assert.DoesNotContain("Adicionar combate", html);
+        Assert.DoesNotContain("Billing", html);
     }
 
     [Fact]

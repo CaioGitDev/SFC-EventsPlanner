@@ -97,6 +97,24 @@ public class FightPagesTests(SfcWebApplicationFactory factory)
     }
 
     [Fact]
+    public async Task Add_CancelLinkPointsToCardPage()
+    {
+        using var scope = factory.Services.CreateScope();
+        var events = scope.ServiceProvider.GetRequiredService<EventService>();
+        var evt = await events.CreateAsync(new EventInput("Evento Link Cancelar", null,
+            new DateTime(2026, 12, 24, 20, 0, 0), null, null, null, null, null), null, null);
+
+        using var client = factory.CreateClient();
+        await AuthTestHelper.LoginAsAdminAsync(client);
+
+        var html = System.Net.WebUtility.HtmlDecode(
+            await client.GetStringAsync($"/Admin/Events/Fights/Add/{evt.Id}"));
+
+        // Abandoning the form must land back on the card (E1), not the card-less event form.
+        Assert.Contains($"/Admin/Events/Card/{evt.Id}", html);
+    }
+
+    [Fact]
     public async Task Replace_PostsFormAndSwapsAthlete()
     {
         using var scope = factory.Services.CreateScope();

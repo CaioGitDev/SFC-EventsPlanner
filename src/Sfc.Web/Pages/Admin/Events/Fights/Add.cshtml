@@ -97,5 +97,5 @@
         <label asp-for="Form.IsAmateur" class="form-check-label">Amador</label>
     </div>
     <button type="submit" class="btn btn-primary">Adicionar</button>
-    <a asp-page="/Admin/Events/Edit" asp-route-id="@Model.Event?.Id" class="btn btn-link">Cancelar</a>
+    <a asp-page="/Admin/Events/Card" asp-route-eventId="@Model.Event?.Id" class="btn btn-link">Cancelar</a>
 </form>
