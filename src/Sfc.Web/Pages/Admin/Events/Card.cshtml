@@ -149,3 +149,19 @@ else
         </table>
     </div>
 }
+
+<script>
+    // Double-submit guard: weak venue wi-fi invites double taps. MoveFight is not
+    // idempotent — each POST shifts one position, so a duplicate silently moves the
+    // fight two places and the operator has no way to tell.
+    document.querySelectorAll('main form').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            // Most actions here are behind a confirm(); a declined one prevents the
+            // submit, and disabling the button then would leave it dead until reload.
+            if (event.defaultPrevented) return;
+            setTimeout(function () {
+                form.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; });
+            }, 0);
+        });
+    });
+</script>
