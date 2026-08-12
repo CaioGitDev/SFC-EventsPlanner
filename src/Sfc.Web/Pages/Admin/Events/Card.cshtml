@@ -1,0 +1,151 @@
+@* src/Sfc.Web/Pages/Admin/Events/Card.cshtml *@
+@page "{eventId:guid}"
+@using Sfc.Domain.Events
+@using Sfc.Web.Services
+@model Sfc.Web.Pages.Admin.Events.CardModel
+@{
+    ViewData["Title"] = "Fight card";
+    var evt = Model.Event!;
+    var cardLocked = evt.Status is EventStatus.Completed or EventStatus.Cancelled;
+}
+<div class="d-flex justify-content-between align-items-center mb-1">
+    <h1 class="h3 mb-0">Fight card</h1>
+    <a asp-page="Edit" asp-route-id="@evt.Id" class="btn btn-link">Editar evento</a>
+</div>
+<p class="text-muted mb-3">
+    @evt.Name — @evt.Date.ToString("dd/MM/yyyy HH:mm")
+    <span class="badge @(evt.Status switch
+    {
+        EventStatus.Published => "text-bg-success",
+        EventStatus.Completed => "text-bg-secondary",
+        EventStatus.Cancelled => "text-bg-danger",
+        _ => "text-bg-warning",
+    })">@evt.Status.ToDisplay()</span>
+</p>
+
+<div class="d-flex justify-content-end mb-3">
+    <div>
+        @if (evt.Fights.Count > 0)
+        {
+            <a asp-page="WeighIns" asp-route-eventId="@evt.Id" class="btn btn-outline-primary btn-sm">Pesagem</a>
+        }
+        @if (!cardLocked)
+        {
+            <a asp-page="Fights/Add" asp-route-eventId="@evt.Id" class="btn btn-primary btn-sm">Adicionar combate</a>
+        }
+    </div>
+</div>
+@if (cardLocked)
+{
+    <p class="text-muted">O card de um evento concluído ou cancelado não pode ser alterado.</p>
+}
+@if (evt.Fights.Count == 0)
+{
+    <p class="text-muted">Sem combates no card. O combate 1 abre a noite; o último é o combate principal.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Combate</th>
+                    <th class="d-none d-md-table-cell">Disciplina</th>
+                    <th class="d-none d-md-table-cell">Formato</th>
+                    <th class="d-none d-md-table-cell">Peso</th>
+                    <th>Billing</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var fight in evt.Fights)
+            {
+                <tr>
+                    <td>@fight.Order</td>
+                    <td>
+                        @fight.RedCornerAthlete?.FirstName @fight.RedCornerAthlete?.LastName
+                        <span class="text-muted">vs</span>
+                        @fight.BlueCornerAthlete?.FirstName @fight.BlueCornerAthlete?.LastName
+                        @if (fight.IsTitleFight)
+                        {
+                            <span class="badge text-bg-warning">Título</span>
+                        }
+                        @if (fight.IsAmateur)
+                        {
+                            <span class="badge text-bg-info">Amador</span>
+                        }
+                        @if (fight.Status == FightStatus.Cancelled)
+                        {
+                            <span class="badge text-bg-danger">Cancelado</span>
+                        }
+                        else if (fight.Status == FightStatus.NoContest && fight.Result is null)
+                        {
+                            <span class="badge text-bg-secondary">No contest</span>
+                        }
+                        @if (fight.ResultSummary() is string summary)
+                        {
+                            <div class="small text-success-emphasis fw-semibold">@summary</div>
+                        }
+                    </td>
+                    <td class="d-none d-md-table-cell">@fight.Discipline.ToDisplay()</td>
+                    <td class="d-none d-md-table-cell">@fight.Rounds×@(fight.RoundDurationMinutes)min</td>
+                    <td class="d-none d-md-table-cell">
+                        @(fight.WeightClass ?? $"{fight.CatchweightKg}kg (combinado)")
+                    </td>
+                    <td>
+                        <span class="badge @(fight.Billing switch
+                        {
+                            FightBilling.Main => "text-bg-danger",
+                            FightBilling.CoMain => "text-bg-primary",
+                            _ => "text-bg-secondary",
+                        })">@fight.Billing.ToDisplay()</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        @if (fight.Status == FightStatus.Scheduled || fight.Result is not null)
+                        {
+                            <a asp-page="Fights/Result" asp-route-eventId="@evt.Id" asp-route-fightId="@fight.Id"
+                               class="btn btn-sm btn-success">Resultado</a>
+                        }
+                        @if (fight.Status == FightStatus.Scheduled)
+                        {
+                            <form method="post" asp-page-handler="NoContestFight" asp-route-fightId="@fight.Id"
+                                  class="d-inline" onsubmit="return confirm('Marcar este combate como no contest?')">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">No contest</button>
+                            </form>
+                            <form method="post" asp-page-handler="CancelFight" asp-route-fightId="@fight.Id"
+                                  class="d-inline" onsubmit="return confirm('Cancelar este combate?')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar</button>
+                            </form>
+                        }
+                        @if (fight.Result is null && fight.Status is FightStatus.Cancelled or FightStatus.NoContest)
+                        {
+                            <form method="post" asp-page-handler="ReinstateFight" asp-route-fightId="@fight.Id" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-success">Reativar</button>
+                            </form>
+                        }
+                        @if (!cardLocked)
+                        {
+                            <form method="post" asp-page-handler="MoveUp" asp-route-fightId="@fight.Id" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="Mover para cima">↑</button>
+                            </form>
+                            <form method="post" asp-page-handler="MoveDown" asp-route-fightId="@fight.Id" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="Mover para baixo">↓</button>
+                            </form>
+                            @if (fight.Status == FightStatus.Scheduled)
+                            {
+                                <a asp-page="Fights/Replace" asp-route-eventId="@evt.Id" asp-route-fightId="@fight.Id"
+                                   class="btn btn-sm btn-outline-primary">Substituir</a>
+                            }
+                            <form method="post" asp-page-handler="RemoveFight" asp-route-fightId="@fight.Id"
+                                  class="d-inline" onsubmit="return confirm('Remover este combate do card?')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Remover</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
