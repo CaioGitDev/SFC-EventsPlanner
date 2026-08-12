@@ -85,6 +85,7 @@ public class ResultPagesTests(SfcWebApplicationFactory factory)
             ]));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal($"/Admin/Events/Card/{eventId}", response.Headers.Location?.ToString());
         var red = await athleteService.GetAsync(redId);
         Assert.Equal("1-0-0", red!.RecordDisplay);
         Assert.Equal(1, red.WinsByKo);
@@ -117,6 +118,7 @@ public class ResultPagesTests(SfcWebApplicationFactory factory)
             ]));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal($"/Admin/Events/Card/{eventId}", response.Headers.Location?.ToString());
         // Fresh scope: the seeding scope's DbContext still tracks the deleted result.
         using var verifyScope = factory.Services.CreateScope();
         var verifyEvents = verifyScope.ServiceProvider.GetRequiredService<EventService>();

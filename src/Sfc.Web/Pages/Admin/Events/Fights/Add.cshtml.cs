@@ -94,7 +94,7 @@ public class AddModel(EventService eventService, AthleteService athleteService,
                 return await ReloadAsync(eventId, ct);
             default:
                 TempData["Success"] = "Combate adicionado ao card.";
-                return RedirectToPage("/Admin/Events/Edit", new { id = eventId });
+                return RedirectToPage("/Admin/Events/Card", new { eventId });
         }
     }
 

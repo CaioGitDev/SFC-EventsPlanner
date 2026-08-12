@@ -86,7 +86,7 @@ public class ResultModel(EventService eventService) : PageModel
         }
 
         TempData["Success"] = "Resultado gravado.";
-        return RedirectToPage("/Admin/Events/Edit", new { id = eventId });
+        return RedirectToPage("/Admin/Events/Card", new { eventId });
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(Guid eventId, Guid fightId, CancellationToken ct)
@@ -102,7 +102,7 @@ public class ResultModel(EventService eventService) : PageModel
         }
 
         TempData["Success"] = "Resultado apagado. Os records dos atletas foram revertidos.";
-        return RedirectToPage("/Admin/Events/Edit", new { id = eventId });
+        return RedirectToPage("/Admin/Events/Card", new { eventId });
     }
 
     private async Task<bool> LoadAsync(Guid eventId, Guid fightId, CancellationToken ct)
