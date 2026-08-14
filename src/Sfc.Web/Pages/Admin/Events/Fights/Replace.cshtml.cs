@@ -66,7 +66,7 @@ public class ReplaceModel(EventService eventService, AthleteService athleteServi
                 return await ReloadAsync(eventId, fightId, ct);
             default:
                 TempData["Success"] = "Atleta substituído.";
-                return RedirectToPage("/Admin/Events/Edit", new { id = eventId });
+                return RedirectToPage("/Admin/Events/Card", new { eventId });
         }
     }
 

@@ -67,5 +67,5 @@
         <span asp-validation-for="NewAthleteId" class="text-danger"></span>
     </div>
     <button type="submit" class="btn btn-primary">Substituir</button>
-    <a asp-page="/Admin/Events/Edit" asp-route-id="@Model.Event?.Id" class="btn btn-link">Cancelar</a>
+    <a asp-page="/Admin/Events/Card" asp-route-eventId="@Model.Event?.Id" class="btn btn-link">Cancelar</a>
 </form>

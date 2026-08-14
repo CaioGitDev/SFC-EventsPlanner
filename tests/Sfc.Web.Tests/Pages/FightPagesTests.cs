@@ -16,7 +16,7 @@ public class FightPagesTests(SfcWebApplicationFactory factory)
             false, null, null);
 
     [Fact]
-    public async Task AddFight_PostsFormCreatesFightAndRedirectsToEdit()
+    public async Task AddFight_PostsFormCreatesFightAndRedirectsToCard()
     {
         using var scope = factory.Services.CreateScope();
         var events = scope.ServiceProvider.GetRequiredService<EventService>();
@@ -49,6 +49,8 @@ public class FightPagesTests(SfcWebApplicationFactory factory)
             ]));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        // Card operations must return to the card, never to the event form (E1).
+        Assert.Equal($"/Admin/Events/Card/{evt.Id}", response.Headers.Location?.ToString());
         var card = (await events.GetWithCardAsync(evt.Id))!.Fights;
         var fight = Assert.Single(card);
         Assert.Equal(red.Id, fight.RedCornerAthleteId);
@@ -95,6 +97,24 @@ public class FightPagesTests(SfcWebApplicationFactory factory)
     }
 
     [Fact]
+    public async Task Add_CancelLinkPointsToCardPage()
+    {
+        using var scope = factory.Services.CreateScope();
+        var events = scope.ServiceProvider.GetRequiredService<EventService>();
+        var evt = await events.CreateAsync(new EventInput("Evento Link Cancelar", null,
+            new DateTime(2026, 12, 24, 20, 0, 0), null, null, null, null, null), null, null);
+
+        using var client = factory.CreateClient();
+        await AuthTestHelper.LoginAsAdminAsync(client);
+
+        var html = System.Net.WebUtility.HtmlDecode(
+            await client.GetStringAsync($"/Admin/Events/Fights/Add/{evt.Id}"));
+
+        // Abandoning the form must land back on the card (E1), not the card-less event form.
+        Assert.Contains($"/Admin/Events/Card/{evt.Id}", html);
+    }
+
+    [Fact]
     public async Task Replace_PostsFormAndSwapsAthlete()
     {
         using var scope = factory.Services.CreateScope();
@@ -126,6 +146,7 @@ public class FightPagesTests(SfcWebApplicationFactory factory)
             ]));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal($"/Admin/Events/Card/{evt.Id}", response.Headers.Location?.ToString());
         // Verify through a fresh scope: the setup scope's DbContext still tracks the
         // pre-replacement Fight, and EF identity resolution would return that stale
         // instance instead of the row the server's own context updated.

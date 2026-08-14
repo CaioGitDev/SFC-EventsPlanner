@@ -9,7 +9,7 @@
 }
 <div class="d-flex justify-content-between align-items-center mb-1">
     <h1 class="h3 mb-0">Pesagem</h1>
-    <a asp-page="Edit" asp-route-id="@evt.Id" class="btn btn-link">Voltar ao evento</a>
+    <a asp-page="Card" asp-route-eventId="@evt.Id" class="btn btn-link">Voltar ao card</a>
 </div>
 <p class="text-muted mb-4">@evt.Name — @evt.Date.ToString("dd/MM/yyyy")</p>
 
